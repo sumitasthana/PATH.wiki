@@ -13,6 +13,7 @@ E15 retained task 0 accuracy but ended at 16.2% on task 3, above the 12% thresho
 - [Evidence and downloadable files](https://github.com/sumitasthana/CARK/wiki/Evidence-and-files): provenance and source data.
 - [Software validation](https://github.com/sumitasthana/CARK/wiki/Software-validation): checks kept separate from research runs.
 - [Record template](https://github.com/sumitasthana/CARK/wiki/Record-template): how to log the next experiment.
+- [Anchor Paper](https://github.com/sumitasthana/CARK/wiki/An-Unlearning-Framework-for-Continual-Learning) : Read it through.
 
 Original Drive artifacts are not mirrored here. Measurements transcribed from
 tables retain their reported precision; missing values remain missing. The
