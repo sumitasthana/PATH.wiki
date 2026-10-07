@@ -6,7 +6,19 @@ Updated 7 October 2026. This page is the experiment record. It contains complete
 
 Learning a new task can lower older-task scores even without an unlearning request, but the size of that loss varies between the two reported beta-0.01 continuations. The earlier Drive run learned task 17 to 53.4% and lost 6.25 percentage points on older tasks on average. The later R2 run learned task 17 to 52.2% and lost 0.05 points on older tasks on average. Task 5 still fell by 3.8 points in the later run. Task 9 finished at 32.6% in the earlier run and 50.0% in the later run. Neither result establishes consistent retention.
 
-Next, compare the source hashes, starting scores, actual configurations, and runtime metadata in the two saved reports on CPU. No additional GPU replay is proposed for this check. The planned beta batch remains `0`, `0.001`, `0.01`, `0.1`, and `1`, starting from the same checkpoint before task 17. Treat its outcomes as exploratory until the setup comparison and run-to-run variation are understood. No completed multi-value beta batch has been reported.
+The CPU report comparison is complete. The user reported matching starting-model hashes, starting scores, training settings, lesson, and task sizes. The only reported computer or software difference was the Git revision: `6a59648` for the earlier run and `dd7beb1` for the later run. This establishes matching recorded setup; it does not explain the accuracy difference or prove that every source-code path and runtime state matched. The comparison was checked in R2 at `uncle/learning_loss_diagnostic/report_comparison/20261007_drive_vs_r2_01.json`.
+
+The five-value beta batch is complete. With beta 0, task 17 reached 54.0%, but the older-task average fell by 26.5 points. With beta 0.1, task 17 reached 50.8%, the older-task average rose by 1.0 point, and the largest individual old-task drop was 0.4 points. This supports old-task protection as a useful mechanism in this continuation. It does not establish a repeatable optimum.
+
+The beta-0.1 repeat is complete and was read directly from R2, together with both individual reports. It learned task 17 to 55.8%, but the older-task average fell by 2.1 points and task 9 lost 5.6 points relative to the starting model. The first beta-0.1 trial had a 1.0-point average gain and a 0.4-point largest drop. Both reports have matching source hashes, starting scores, full configurations, code versions, and recorded environment dictionaries. The repeat does not confirm near-zero forgetting or explain the session variation.
+
+The recommendation is to close this bounded beta diagnostic and stop further beta tuning or repeated session probes for now. Keep beta 0.1 as a provisional setting for the next learning-only sequence, recording every older-task score after each new lesson. This tests whether the protection remains useful over multiple lessons, which this single-task continuation cannot establish. A later paired unlearning comparison needs a learning-only control from the same starting checkpoint to distinguish ordinary forgetting from the effect of deliberate unlearning. Multiple training seeds and checkpoints remain necessary for a generalized claim.
+
+The next sequence is implemented in notebook 15, section 9, with `MODE = "SEQUENCE"` as the default. Load the completed beta-0.1 repeat model after tasks 3, 0, 9, 5, and 17, then learn 1, 7, and 14 in that order, carrying each final model forward. Task 17 is not trained again. This follows the next learning operations in Table 4's Tiny ImageNet sequence 1 while keeping this diagnostic learning-only. Beta stays 0.1; other settings come from the saved repeat model. No sequence result has been reported yet.
+
+The same three lessons measure four hypotheses: forgetting accumulates across lessons; earlier-learned tasks lose more; a mean hides individual task damage; and learning/protection gradients conflict in sampled parameter groups. Save a fixed five-task average relative to the sequence's start, per-task changes, losses from best recorded scores within this sequence, and the existing first-batch gradient sample from each epoch. Task age and gradient observations are associations, not causal comparisons. The final report and per-lesson checkpoints go to R2. Local verification with a small model checked the checkpoint chain and all three lessons; it is not an actual A100 experiment.
+
+An R2 inventory taken after the repeat found 177 objects totaling 13.98 GB. No Tiny ImageNet dataset objects appeared. Most space is in model checkpoints of approximately 537 MB each. The unused beta-0, beta-0.001, and beta-1 final models are initial cleanup candidates totaling 1.61 GB. Older paired-L9, session-replay, and learning-only folders total approximately 7.00 GB including their reports; their historical models need an archive decision before deletion. Preserve all reports, the post-task-5 source, both beta-0.1 models, and active sequence checkpoints. Three new sequence checkpoints will add approximately 1.61 GB. Cleanup is a proposal only: nothing has been deleted and training cells do not delete older evidence.
 
 The earlier cross-session replay problem remains unexplained. Its first recorded mismatch was at training update 1, after matching recorded inputs. A single new beta trial should therefore be treated as diagnostic evidence rather than a settled ranking.
 
@@ -17,11 +29,60 @@ The earlier cross-session replay problem remains unexplained. Its first recorded
 - [Hyperfan learning runs](#hyperfan-learning-runs-6-october)
 - [Task-17 continuation](#task-17-continuation-beta-001)
 - [R2 continuation reported on 7 October](#r2-continuation-reported-on-7-october)
+- [Beta batch completed on 7 October](#beta-batch-completed-on-7-october)
+- [Beta 0.1 repeat read from R2](#beta-01-repeat-read-from-r2)
 - [History through 4 October](#history-through-4-october)
 - [Historical run notes through 29 September](#historical-run-notes-through-29-september)
 - [Learning audit and its qualification](#learning-audit-and-its-qualification)
 - [Hyperfan implementation and CPU checks](#hyperfan-implementation-and-cpu-checks)
 - [Paper recheck and diagnostic validation](#paper-recheck-and-diagnostic-validation)
+
+## Beta 0.1 repeat read from R2
+
+Local credentials enabled direct read access to the private R2 bucket. The comparison file and both individual reports were downloaded and verified against their R2 SHA-256 metadata. No model checkpoint was downloaded or independently loaded for this review.
+
+| Measurement | First beta 0.1 | Repeat beta 0.1 |
+| --- | --- | --- |
+| Task 17 accuracy (%) | 50.8 | 55.8 |
+| Mean old-task change (points) | +1.00 | -2.10 |
+| Largest old-task drop (points) | 0.4 | 5.6 |
+| Task 3 final accuracy (%) | 29.0 | 23.6 |
+| Task 0 final accuracy (%) | 30.8 | 30.8 |
+| Task 9 final accuracy (%) | 49.8 | 42.8 |
+| Task 5 final accuracy (%) | 55.8 | 55.8 |
+
+Both runs used seed 0, beta 0.1, five epochs, batch size 64, and learning rate 0.0001. Their complete recorded configurations and environment dictionaries match. Each report records 395 updates and status `complete`. The repeat's task-9 score is 7.0 points below the first trial and 5.6 points below the source model. The new-task score is 5.0 points higher. Losses and scores already differ in the first epoch summary; these reports do not record the first individual update where the runs diverged.
+
+Analysis: protection remains associated with much less forgetting than the beta-0 trial in the batch, but this repeat weakens the initial impression that beta 0.1 preserves every old task almost exactly. Two sessions with one saved source model do not establish a stable optimum, different-seed generalization, or longer-sequence retention. The comparison does not show a recorded setup mismatch that explains the differences. Final reports alone do not confirm that the GPU was released afterwards.
+
+Evidence: [repeat comparison](https://github.com/sumitasthana/CARK/blob/main/docs/reports/trajectory/evidence/20261007_beta01_repeat_comparison.json), [first trial report](https://github.com/sumitasthana/CARK/blob/main/docs/reports/trajectory/evidence/20261007_beta01_first_report.json), and [repeat report](https://github.com/sumitasthana/CARK/blob/main/docs/reports/trajectory/evidence/20261007_beta01_repeat_report.json). R2 comparison key: `uncle/learning_loss_diagnostic/20261007_beta01_repeat_01/repeat_comparison.json`.
+
+## Beta batch completed on 7 October
+
+The user supplied the saved batch comparison JSON. All five rows record the same source SHA-256, `9741c921a34ff68a8e15f2f80469adacf06cd0c72b9c3b8fb65da14e92d1586f`, for the confirmed model after tasks 3, 0, 9, and 5. The batch records code revision `dd7beb173fb957467116c71b6ffe39e562799016`, PyTorch `2.11.0+cu130`, CUDA `13.0`, and an NVIDIA A100-SXM4-40GB. Four new trials shared that runtime. Beta 0.01 was reused from an earlier session.
+
+| Beta | Task 17 accuracy (%) | Mean old-task change (points) | Largest old-task drop (points) | Result source |
+| --- | --- | --- | --- | --- |
+| 0 | 54.0 | -26.50 | 41.6 | New batch |
+| 0.001 | 56.8 | -1.55 | 5.8 | New batch |
+| 0.01 | 52.2 | -0.05 | 3.8 | Earlier-session reference |
+| 0.1 | 50.8 | +1.00 | 0.4 | New batch |
+| 1 | 52.4 | -1.30 | 3.8 | New batch |
+
+| Stage or beta | Task 3 (%) | Task 0 (%) | Task 9 (%) | Task 5 (%) |
+| --- | --- | --- | --- | --- |
+| Starting model | 27.0 | 31.2 | 48.4 | 54.8 |
+| 0 | 17.8 | 14.4 | 10.0 | 13.2 |
+| 0.001 | 22.4 | 31.6 | 52.2 | 49.0 |
+| 0.01 | 28.8 | 31.4 | 50.0 | 51.0 |
+| 0.1 | 29.0 | 30.8 | 49.8 | 55.8 |
+| 1 | 25.4 | 32.6 | 44.6 | 53.6 |
+
+Analysis: nonzero protection substantially reduced forgetting relative to beta 0 in these observations. Beta 0.001 had the highest new-task score; beta 0.1 had the smallest worst old-task drop. Increasing beta to 1 did not improve retention further. Each value has only one result in this table, and the earlier beta-0.01 continuation showed substantial run-to-run variation. The batch therefore identifies a candidate setting, not a statistically established ranking or a general reproduction of the paper.
+
+The aggregate file reports completed trial results. Individual epoch reports and checkpoints have not been independently inspected in this workspace. The file alone does not confirm that Colab released the GPU afterwards.
+
+Evidence: [original batch comparison JSON](https://github.com/sumitasthana/CARK/blob/main/docs/reports/trajectory/evidence/20261007_beta_batch_comparison.json). R2 key: `uncle/learning_loss_diagnostic/20261007_beta_batch_01/beta_batch_comparison.json`.
 
 ## Session replay, 5 October
 
