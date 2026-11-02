@@ -31,10 +31,10 @@ Each step does the following.
    output, before the per-layer scaling is applied.
 2. Draw fresh Gaussian noise of the same shape, 10 draws by default, and
    average the squared distance between the raw output and each draw. This is
-   the forget term.
+   the **forget term**.
 3. For every protected task, generate its weights now and compare them with the
    same task's weights from the snapshot, squared distance again. This is the
-   preservation term.
+   **preservation term**.
 4. Add them: `loss = gamma * forget_term + preserve_term`, with gamma at 0.01
    by default. One backward pass, one Adam step on the generator weights only.
 
