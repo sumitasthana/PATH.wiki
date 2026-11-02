@@ -5,11 +5,6 @@ that task's code into junk, while a second term in the loss holds every other
 task's weights where they already were. No images from the forgotten task are
 used. The code for the task is all the procedure needs.
 
-For the general ideas behind this (what machine unlearning is, what a
-preservation loss is, how forgetting is measured), see the
-[concepts FAQ](https://github.com/sumitasthana/PATH/wiki/Concepts-and-processes).
-This page is only about what the code in this repository actually does.
-
 ## The pieces involved
 
 The model is one hypernetwork. It takes a short vector, called a task code, and
