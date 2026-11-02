@@ -1,4 +1,4 @@
-# How unlearning works here
+# How unlearning works
 
 Unlearning a task is a short training run. It teaches the hypernetwork to turn
 that task's code into junk, while a second term in the loss holds every other
