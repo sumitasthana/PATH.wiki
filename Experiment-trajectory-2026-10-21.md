@@ -190,6 +190,34 @@ This result says nothing about erasure, recovery or privacy. We have not measure
 
 **We do not know why it got better.** The measurements show the direction. They do not give a cause. Transfer between similar classes is one possible reason. We have not separated it from the others.
 
+## Which neurons still fire after unlearning
+
+Notebook 27 now reads every ReLU in the generated ResNet50, before the unlearning request and after it, on the same images. It reads a kept task through the same hooks as a control. The user supplied one run: order 01, seed 0, task 3 removed.
+
+The table gives each ResNet stage's mean response after the request, as a share of its response before.
+
+| ResNet stage | Forgotten task 3 | Kept task 0 |
+| --- | ---: | ---: |
+| stem | 29% | 100% |
+| layer1 | 14% | 99% |
+| layer2 | 13% | 98% |
+| layer3 | 16% | 97% |
+| layer4 | 19% | 97% |
+
+A channel counts as silent when its strongest response falls below 1 percent of its own earlier peak. For task 3, 58.9 percent of the 22,720 channels went silent. For task 0, 0.0 percent did.
+
+Three readings.
+
+**The damage is specific.** The kept task lost nothing measurable. No channel went silent and every stage holds within 3 percent of where it was. This rules out damage to the generator itself, at least for this request.
+
+**There is no single point of failure.** Every stage falls by a similar amount. The whole generated network is turned down at once. One layer blocking the signal would have shown as a single stage collapsing while earlier ones stayed normal.
+
+**It is not fully dead.** About 41 percent of channels still respond, at roughly a sixth of their earlier strength. That fits the weights collapsing toward zero rather than being randomised, which is what the objective's averaging does.
+
+The stem falls least, keeping 29 percent against 13 to 19 elsewhere. One candidate cause is already in the code comments: the unlearning objective compares raw generator outputs, before the per-layer scale factors, while the protection term compares scaled weights, and gamma does not remove that difference in layer weighting. This is a candidate, not a tested explanation.
+
+Limits. One seed, one forget task, one control task, one batch of 256 images. The reading says what the network does after the request. It does not say whether the task can be recovered.
+
 ## Next
 
 This experiment is closed. Plasticity is not where our problem lies, on this probe, at this sample size.
@@ -198,6 +226,16 @@ Two measurements are still unrun. Neither follows from this result.
 
 The first is the mid-stream probe points. The second is orders 02 and 03. Both need the stream trained again with the probe called during it. So they are one job, not two. Doing them would also settle the task-and-position question that the 17 October record left open.
 
-The largest open question in the study is untouched by this work. It is whether a removed task can be brought back under a fixed training budget with proper controls. It is still not specified.
+The largest open question in the study is still whether a removed task can be brought back. The neuron measurements changed what we think the right first step is, so the plan is now written down.
+
+Each generated weight is a raw number times a scale, plus an offset. Unlearning pushes the raw number toward zero, so each weight moves toward its offset, not toward zero. Convolution and classifier weights have an offset of 0.0, BatchNorm scale has 1.0, and BatchNorm shift has 0.0. A convolution whose weights approach zero outputs near zero for every image. The BatchNorm layer then subtracts a running average and divides by a running spread, and unlearning touches neither. The result is close to a fixed number per channel, which would explain both the 59 percent silent and the 41 percent responding weakly.
+
+Three steps, cheapest first. Step 1 decides whether the others are worth doing.
+
+1. **Check whether the surviving channels carry anything.** Record how much each channel varies from image to image, not only its mean and peak. A channel giving nearly the same number for every image carries no information about the input. One extra line in the measurement already written.
+2. **Examine the BatchNorm running statistics.** `trainer.forget` changes generated parameters only, so the running average and spread for the forgotten task are still those computed from its own data. After unlearning they may be the only part of the model still holding anything from that task. That is both a route to recovery and a gap in any privacy claim.
+3. **Undo the measured weakening.** Multiply the generated weights back up by the per-stage factors, 0.29, 0.14, 0.13, 0.16 and 0.19, and measure accuracy with no training. Above chance means the structure survived and only the scale was removed. Still 10 percent means the weights are gone.
+
+None of these is a recovery experiment. A proper one needs a fixed training budget and a control that separates transfer from the retained tasks from information specific to the removed task.
 
 A longer write-up is at `ops-docs/guides/plasticity-findings-2026-10-21.html`. It stays local, because `ops-docs` is not committed.
